@@ -80,7 +80,12 @@ footer .flinks a{color:var(--mut)}
 footer .flinks a:hover{color:var(--acc2);text-decoration:none}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
 .reveal.on{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+.hero{position:relative;overflow:hidden}
+#bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
+.cursor{display:inline-block;width:3px;height:1em;background:var(--acc2);vertical-align:-.12em;margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}.cursor{animation:none}}
 </style>
 </head>
 <body>
@@ -101,9 +106,10 @@ footer .flinks a:hover{color:var(--acc2);text-decoration:none}
 </header>
 
 <div class="hero">
+  <canvas id="bg"></canvas>
   <div class="wrap">
     <span class="tag">● Disponível para projetos e vagas remotas</span>
-    <h1>Felipe Correia de Sá<br><span class="grad">Desenvolvedor de sistemas e sites</span></h1>
+    <h1>Felipe Correia de Sá<br><span class="grad" id="typed">Desenvolvedor de sistemas e sites</span><span class="cursor"></span></h1>
     <p>Transformo processo manual em sistema que funciona: cadastro, controle, relatório e automação para empresas e órgãos públicos. Formado em Matemática pela UFAC, com experiência real em produção e atendimento remoto para todo o Brasil.</p>
     <div class="btns">
       <a class="btn btn-wpp" href="https://wa.me/5568999584005?text=Ol%C3%A1%20Felipe%2C%20vi%20seu%20portf%C3%B3lio%20e%20quero%20um%20or%C3%A7amento" target="_blank" rel="noopener">Pedir orçamento grátis</a>
@@ -284,6 +290,69 @@ footer .flinks a:hover{color:var(--acc2);text-decoration:none}
 
 <script>
 document.getElementById('ano').textContent = new Date().getFullYear();
+
+/* fundo animado: rede de pontos conectados */
+(function(){
+  var c=document.getElementById('bg'),x=c.getContext('2d'),W,H,pts=[],mouse={x:-999,y:-999};
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(){
+    W=c.width=c.offsetWidth; H=c.height=c.offsetHeight;
+    var n=Math.min(90,Math.floor(W*H/16000)); pts=[];
+    for(var i=0;i<n;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45});
+  }
+  size(); window.addEventListener('resize',size);
+  c.parentElement.addEventListener('mousemove',function(e){
+    var r=c.getBoundingClientRect(); mouse.x=e.clientX-r.left; mouse.y=e.clientY-r.top;
+  });
+  c.parentElement.addEventListener('mouseleave',function(){mouse.x=-999;mouse.y=-999;});
+  function frame(){
+    x.clearRect(0,0,W,H);
+    for(var i=0;i<pts.length;i++){
+      var p=pts[i];
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+      x.beginPath(); x.arc(p.x,p.y,1.8,0,7);
+      x.fillStyle='rgba(87,200,255,.75)'; x.fill();
+      for(var j=i+1;j<pts.length;j++){
+        var q=pts[j],dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
+        if(d<12100){
+          x.beginPath(); x.moveTo(p.x,p.y); x.lineTo(q.x,q.y);
+          x.strokeStyle='rgba(47,123,255,'+(0.32*(1-d/12100)).toFixed(3)+')';
+          x.lineWidth=1; x.stroke();
+        }
+      }
+      var mx=p.x-mouse.x,my=p.y-mouse.y,md=mx*mx+my*my;
+      if(md<25600){
+        x.beginPath(); x.moveTo(p.x,p.y); x.lineTo(mouse.x,mouse.y);
+        x.strokeStyle='rgba(87,200,255,'+(0.5*(1-md/25600)).toFixed(3)+')';
+        x.stroke();
+      }
+    }
+    if(!reduced)requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* título digitando */
+(function(){
+  var el=document.getElementById('typed');
+  var frases=['Desenvolvedor de sistemas e sites','Automação que acaba com o retrabalho','Suporte técnico sem enrolação'];
+  var fi=0,ci=frases[0].length,apagando=false;
+  function tick(){
+    var f=frases[fi];
+    if(!apagando){
+      ci++;
+      if(ci>=f.length){ci=f.length;apagando=true;el.textContent=f;return setTimeout(tick,2600);}
+    }else{
+      ci--;
+      if(ci<=0){ci=0;apagando=false;fi=(fi+1)%frases.length;}
+    }
+    el.textContent=frases[fi].slice(0,ci);
+    setTimeout(tick,apagando?32:62);
+  }
+  setTimeout(function(){apagando=true;tick();},2800);
+})();
 var io = new IntersectionObserver(function(es){
   es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); } });
 },{threshold:.12});
